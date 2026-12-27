@@ -60,16 +60,16 @@
    "repo": "pump-fun/pump-public-docs",
    "number": 80,
    "title": "docs: document upcoming QRT (SIMD-0580) mainnet-beta trial",
-   "author": "brianwaltermyer",
+   "author": "carolcaoFLAP",
    "merged": false,
-   "line": "Still open.",
+   "line": "Closed without being accepted.",
    "coins": [
     {
      "ca": "HzZhV3BXCXCp5EGCdEL1nMgcd1PjP9gU6ZBkVTmUpump",
      "in_pr": false
     }
    ],
-   "checked": "2026-12-27 02:25"
+   "checked": "2026-12-27 16:39"
   }
  ]
 }
