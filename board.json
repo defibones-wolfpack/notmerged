@@ -1,6 +1,17 @@
 {
  "items": [
   {
+   "key": "trustwallet/assets/30093",
+   "repo": "trustwallet/assets",
+   "number": 30093,
+   "title": "Add hot tokens",
+   "author": "jonathanlimtw",
+   "merged": true,
+   "line": "Accepted into branch \"master\".",
+   "coins": [],
+   "checked": "2026-12-27 02:51"
+  },
+  {
    "key": "pump-fun/pump-public-docs/80",
    "repo": "pump-fun/pump-public-docs",
    "number": 80,
