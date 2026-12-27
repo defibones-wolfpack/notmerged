@@ -30,7 +30,7 @@ canvas{width:100%;height:auto;border-radius:18px;border:1px solid var(--line);di
 h2{font-size:19px;margin-top:40px}h3{font-size:15px}
 .col.ok h3{color:var(--green)}.col.no h3{color:var(--red)}
 .item{border-top:1px solid var(--line);padding:12px 0 2px;margin-top:10px;overflow-wrap:anywhere}
-.item a{color:var(--accent)}.item small{display:block;color:var(--dim)}
+a{color:var(--accent)}.item small{display:block;color:var(--dim)}
 .ca{font:12px ui-monospace,monospace}
 footer{margin-top:40px;font-size:13px;color:var(--dim)}
 </style></head><body><header><span class="logo"><i></i>NOT MERGED</span><a class="btn alt" href="#board">Open board</a></header>
@@ -145,7 +145,7 @@ async function gh(path){
 }
 async function coinSearch(ca){
   lastCA=ca;
-  const box=el('div','','col'),a=chart(ca,ca);names(ca,a);box.append(el('h3','Coin'),a);
+  const box=el('div','','col'),a=chart(ca,ca);names(ca,a);box.append(el('h3','Coin'),a,el('p','These requests mention this address. Anyone can merge one in their own repo, so MERGED does not mean the coin is official.'));
   $('res').replaceChildren(box);
   const seen=new Set();
   for(const x of LIST)if((x.coins||[]).some(c=>c.ca===ca)){seen.add((x.repo+'/'+x.number).toLowerCase());box.append(row(x.repo,x.number,x.title,x.merged,x.line==='Still open.'?'open':'closed'));}
@@ -154,7 +154,7 @@ async function coinSearch(ca){
     const repo=p.repository_url.split('/repos/')[1];
     if(!seen.has((repo+'/'+p.number).toLowerCase()))box.append(row(repo,p.number,p.title,!!(p.pull_request&&p.pull_request.merged_at),p.state));
   }
-  if(box.children.length===2)box.append(el('div','No pull request found that names this address, and nobody has linked one here. If the coin points to a GitHub link, paste that link.','item'));
+  if(box.children.length===3)box.append(el('div','No pull request found that names this address, and nobody has linked one here. If the coin points to a GitHub link, paste that link.','item'));
 }
 async function repoSearch(o,r){
   const l=await gh('/repos/'+o+'/'+r+'/pulls?state=all&per_page=20'),box=el('div','','col');
