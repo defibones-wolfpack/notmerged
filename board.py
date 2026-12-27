@@ -13,6 +13,11 @@ def get(path):
         return json.load(r)
 
 
+def add_coin(entry, ca):
+    if ca and all(c["ca"] != ca for c in entry["coins"]):
+        entry["coins"].append({"ca": ca, "in_pr": ca in entry.get("text", "")})
+
+
 def main():
     repo = os.environ["GITHUB_REPOSITORY"]
     old = json.load(open("board.json")) if os.path.exists("board.json") else {"items": []}
@@ -28,16 +33,18 @@ def main():
             continue
         name, number = m.group(1), int(m.group(2))
         key = f"{name}/{number}".lower()
+        ca = re.search(r"CA:[ \t]*([1-9A-HJ-NP-Za-km-z]{32,44})\b", issue.get("body") or "")
+        ca = ca.group(1) if ca else ""
         if key in items:
+            add_coin(items[key], ca)
             continue
         try:
             pr = get(f"/repos/{name}/pulls/{number}")
         except urllib.error.HTTPError as e:
             if e.code != 404 and key in before:
-                items[key] = before[key]
+                items[key] = {**before[key], "coins": []}
+                add_coin(items[key], ca)
             continue
-        ca = re.search(r"CA:[ \t]*([1-9A-HJ-NP-Za-km-z]{32,44})\b", issue.get("body") or "")
-        ca = ca.group(1) if ca else ""
         if pr["merged"]:
             line = f'Accepted into branch "{pr["base"]["ref"]}".'
         elif pr["state"] == "open":
@@ -46,13 +53,16 @@ def main():
             line = "Closed without being accepted."
         entry = {"key": key, "repo": pr["base"]["repo"]["full_name"], "number": number,
                  "title": pr["title"][:140], "author": pr["user"]["login"],
-                 "merged": pr["merged"], "line": line, "ca": ca,
-                 "ca_in_pr": bool(ca) and ca in (pr["title"] + " " + (pr.get("body") or "")),
+                 "merged": pr["merged"], "line": line, "coins": [],
+                 "text": pr["title"] + " " + (pr.get("body") or ""),
                  "checked": now}
-        prev = before.get(key)
-        if prev and {**prev, "checked": now} == entry:
-            entry = prev
+        add_coin(entry, ca)
         items[key] = entry
+    for key, entry in items.items():
+        entry.pop("text", None)
+        prev = before.get(key)
+        if prev and {**prev, "checked": entry["checked"]} == {**entry, "checked": entry["checked"]}:
+            items[key] = prev
     with open("board.json", "w") as f:
         json.dump({"items": list(items.values())}, f, indent=1)
 

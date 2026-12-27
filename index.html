@@ -22,6 +22,7 @@ header a.btn{padding:9px 14px}
 .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:26px;background:var(--panel);border-radius:18px;padding:16px}
 .stats span{display:block;color:var(--dim);font-size:13px}.stats b{font-size:24px}
 #out{margin-top:22px}
+#res .col{margin-top:22px}
 canvas{width:100%;height:auto;border-radius:18px;border:1px solid var(--line);display:block}
 .row{display:flex;flex-wrap:wrap;gap:10px;margin-top:12px}
 .board{display:grid;grid-template-columns:repeat(auto-fit,minmax(290px,1fr));gap:14px;margin-top:14px}
@@ -35,9 +36,10 @@ footer{margin-top:40px;font-size:13px;color:var(--dim)}
 </style></head><body><header><span class="logo"><i></i>NOT MERGED</span><a class="btn alt" href="#board">Open board</a></header>
 <main>
 <h1>Check the "docs"<br>before you <em>ape.</em></h1>
-<p>Someone posted a screenshot of "official docs"? Paste the GitHub pull request link and see if the project ever accepted it.</p>
-<form id="f"><input id="u" aria-label="GitHub pull request link" placeholder="https://github.com/owner/repo/pull/123" autocomplete="off"><button>Stamp it</button></form>
+<p>Paste a coin address, a GitHub repo or a pull request link. See what was accepted and what was not.</p>
+<form id="f"><input id="u" aria-label="Coin address, repo or pull request link" placeholder="Coin address, repo or pull request link" autocomplete="off"><button>Stamp it</button></form>
 <p id="msg" role="status"></p>
+<div id="res"></div>
 <section id="out" hidden><canvas id="c" width="1200" height="675"></canvas>
 <p id="why"></p>
 <div class="row"><button id="save">Save image</button><a class="btn alt" id="x" target="_blank" rel="noopener">Post on X</a><a class="btn alt" id="src" target="_blank" rel="noopener">See it on GitHub</a><a class="btn alt" id="add" target="_blank" rel="noopener">Add to the board</a></div></section>
@@ -100,30 +102,92 @@ async function check(s){
     $('src').href='https://github.com/'+path;
     $('x').href='https://twitter.com/intent/tweet?text='+encodeURIComponent(v.word+': '+q.o+'/'+q.r+' pull request #'+q.n+'. Check for yourself:')+'&url='+encodeURIComponent(share);
     $('save').onclick=()=>{const a=document.createElement('a');a.download='not-merged-'+q.n+'.png';a.href=$('c').toDataURL('image/png');a.click();};
-    $('add').href='https://github.com/'+REPO+'/issues/new?title='+encodeURIComponent('check: '+path)+'&body='+encodeURIComponent('CA: \n\n(Put the coin address after CA: if there is one. Then press Create.)');
+    $('add').href='https://github.com/'+REPO+'/issues/new?title='+encodeURIComponent('check: '+path)+'&body='+encodeURIComponent('CA: '+lastCA+'\n\n(Put the coin address after CA: if there is one. Then press Create.)');
     $('out').hidden=false;$('msg').textContent='';
   }catch(e){$('msg').textContent=e instanceof TypeError?'Could not reach GitHub. Check your connection.':e.message;}
 }
+let LIST=[],lastCA='';
+const CA=/^[1-9A-HJ-NP-Za-km-z]{32,44}$/;
 function el(tag,text,cls){const e=document.createElement(tag);if(text)e.textContent=text;if(cls)e.className=cls;return e;}
 function item(x){
   const d=el('div','','item'),a=el('a',x.repo+' #'+x.number);
   a.href='https://github.com/'+x.repo+'/pull/'+Number(x.number);a.target='_blank';a.rel='noopener';
   d.append(a,el('small',x.title),el('small',x.line+' Opened by '+x.author+'.'));
-  if(x.ca)d.append(el('small','Coin (added by a user): '+x.ca,'ca'),el('small',x.ca_in_pr?'This address is written in the request.':'This address is NOT written in the request.'));
+  for(const c of x.coins||[])d.append(coin(c));
   d.append(el('small','Checked '+x.checked+' UTC'));
   return d;
+}
+function chart(text,ca){const a=el('a',text);a.href='https://dexscreener.com/solana/'+ca;a.target='_blank';a.rel='noopener';return a;}
+async function names(ca,a){
+  try{const r=await fetch('https://api.dexscreener.com/latest/dex/tokens/'+ca),j=await r.json();
+    const t=(j.pairs||[]).map(p=>p.baseToken).find(t=>t.address===ca);
+    if(t)a.textContent=t.symbol+' ('+t.name+')';}catch(e){}
+}
+function coin(c){
+  const d=el('div'),a=chart(c.ca.slice(0,4)+'...'+c.ca.slice(-4),c.ca);names(c.ca,a);
+  d.append(el('small','Coin linked by a user:'),a,el('small',c.ca,'ca'),el('small',c.in_pr?'This address is written in the request.':'This address is NOT written in the request.'));
+  return d;
+}
+function row(repo,n,title,merged,state){
+  const d=el('div','','item'),a=el('a',repo+' #'+n);
+  a.href='https://github.com/'+repo+'/pull/'+Number(n);a.target='_blank';a.rel='noopener';
+  const b=el('b',merged?'MERGED ':'NOT MERGED ');b.style.color=merged?'var(--green)':'var(--red)';
+  d.append(b,a,el('small',title),el('small',merged?'Accepted.':state==='open'?'Still open.':'Closed without being accepted.'));
+  const hit=LIST.find(x=>x.repo.toLowerCase()===repo.toLowerCase()&&x.number===n);
+  for(const c of (hit&&hit.coins)||[])d.append(coin(c));
+  return d;
+}
+async function gh(path){
+  const r=await fetch('https://api.github.com'+path);
+  if(r.status===403||r.status===429)throw new Error('GitHub limits how many searches one connection gets. Try again in a minute.');
+  if(!r.ok)throw new Error(r.status===404?'GitHub has no public repo at that link.':'GitHub did not answer. Try again.');
+  return r.json();
+}
+async function coinSearch(ca){
+  lastCA=ca;
+  const box=el('div','','col'),a=chart(ca,ca);names(ca,a);box.append(el('h3','Coin'),a);
+  $('res').replaceChildren(box);
+  const seen=new Set();
+  for(const x of LIST)if((x.coins||[]).some(c=>c.ca===ca)){seen.add((x.repo+'/'+x.number).toLowerCase());box.append(row(x.repo,x.number,x.title,x.merged,x.line==='Still open.'?'open':'closed'));}
+  const j=await gh('/search/issues?per_page=10&q='+encodeURIComponent('"'+ca+'" type:pr'));
+  for(const p of j.items){
+    const repo=p.repository_url.split('/repos/')[1];
+    if(!seen.has((repo+'/'+p.number).toLowerCase()))box.append(row(repo,p.number,p.title,!!(p.pull_request&&p.pull_request.merged_at),p.state));
+  }
+  if(box.children.length===2)box.append(el('div','No pull request found that names this address, and nobody has linked one here. If the coin points to a GitHub link, paste that link.','item'));
+}
+async function repoSearch(o,r){
+  const l=await gh('/repos/'+o+'/'+r+'/pulls?state=all&per_page=20'),box=el('div','','col');
+  box.append(el('h3',o+'/'+r+': latest '+l.length+' pull requests'));
+  for(const p of l)box.append(row(p.base.repo.full_name,p.number,p.title,!!p.merged_at,p.state));
+  if(!l.length)box.append(el('div','This repo has no pull requests.','item'));
+  $('res').replaceChildren(box);
+}
+async function go(s){
+  s=s.trim();$('res').replaceChildren();$('out').hidden=true;
+  const pump=s.match(/pump\.fun\/(?:coin\/)?([1-9A-HJ-NP-Za-km-z]{32,44})/),ca=pump?pump[1]:CA.test(s)?s:'';
+  const rp=s.match(/^(?:https?:\/\/)?(?:www\.)?(?:github\.com\/)?([\w-]+)\/([\w.-]+?)(?:\.git)?\/?$/i);
+  if(!ca&&parse(s)){
+    await check(s);const q=parse(s);
+    const hit=LIST.find(x=>x.repo.toLowerCase()===(q.o+'/'+q.r).toLowerCase()&&x.number===Number(q.n));
+    if(hit&&(hit.coins||[]).length){const box=el('div','','col');box.append(el('h3','Coins linked to this request'),...hit.coins.map(coin));$('res').replaceChildren(box);}
+    return;
+  }
+  if(!ca&&!rp){$('msg').textContent='Paste a coin address, a repo like owner/name, or a pull request link.';return;}
+  $('msg').textContent='Checking...';
+  try{await(ca?coinSearch(ca):repoSearch(rp[1],rp[2]));$('msg').textContent='';}
+  catch(e){$('msg').textContent=e instanceof TypeError?'Could not reach GitHub. Check your connection.':e.message;}
 }
 async function board(){
   let data=null;
   for(const src of ['https://raw.githubusercontent.com/'+REPO+'/main/board.json','board.json']){
     try{const r=await fetch(src,{cache:'no-store'});if(r.ok){data=await r.json();break;}}catch(e){}
   }
-  const list=(data&&data.items)||[],ok=list.filter(x=>x.merged),no=list.filter(x=>!x.merged);
+  const list=LIST=(data&&data.items)||[],ok=list.filter(x=>x.merged),no=list.filter(x=>!x.merged);
   $('nAll').textContent=list.length;$('nOk').textContent=ok.length;$('nNo').textContent=no.length;
   for(const [id,l] of [['ok',ok],['no',no]])$(id).replaceChildren(...(l.length?l.map(item):[el('div',data?'Nothing here yet.':'Could not load the board.','item')]));
 }
-board();
-$('f').onsubmit=e=>{e.preventDefault();check($('u').value);};
+$('f').onsubmit=e=>{e.preventDefault();go($('u').value);};
 const pre=new URLSearchParams(location.search).get('pr');
-if(pre){$('u').value='https://github.com/'+pre;check($('u').value);}
+board().then(()=>{if(pre){$('u').value='https://github.com/'+pre;go($('u').value);}});
 </script></body></html>
