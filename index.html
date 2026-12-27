@@ -19,14 +19,15 @@ input{flex:1 1 260px;font:inherit;color:var(--text);padding:15px 16px;border:1px
 button,a.btn{font:600 15px system-ui,sans-serif;padding:14px 20px;border:1px solid transparent;border-radius:14px;background:#fff;color:#080c24;cursor:pointer;text-decoration:none;display:inline-block}
 button.alt,a.btn.alt{background:#20264d;color:var(--text)}
 header a.btn{padding:9px 14px}
-.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:26px;background:var(--panel);border-radius:18px;padding:16px}
+.col.mid h3{color:#ffd166}details{margin-top:12px}summary{cursor:pointer;color:var(--dim)}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:12px;margin-top:26px;background:var(--panel);border-radius:18px;padding:16px}
 .stats span{display:block;color:var(--dim);font-size:13px}.stats b{font-size:24px}
 #out{margin-top:22px}
 #res .col{margin-top:22px}
 canvas{width:100%;height:auto;border-radius:18px;border:1px solid var(--line);display:block}
 .row{display:flex;flex-wrap:wrap;gap:10px;margin-top:12px}
 .board{display:grid;grid-template-columns:repeat(auto-fit,minmax(290px,1fr));gap:14px;margin-top:14px}
-.col{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:16px;min-width:0}
+.col{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:16px;min-width:0;overflow-wrap:anywhere}
 h2{font-size:19px;margin-top:40px}h3{font-size:15px}
 .col.ok h3{color:var(--green)}.col.no h3{color:var(--red)}
 .item{border-top:1px solid var(--line);padding:12px 0 2px;margin-top:10px;overflow-wrap:anywhere}
@@ -43,15 +44,16 @@ footer{margin-top:40px;font-size:13px;color:var(--dim)}
 <section id="out" hidden><canvas id="c" width="1200" height="675"></canvas>
 <p id="why"></p>
 <div class="row"><button id="save">Save image</button><a class="btn alt" id="x" target="_blank" rel="noopener">Post on X</a><a class="btn alt" id="src" target="_blank" rel="noopener">See it on GitHub</a><a class="btn alt" id="add" target="_blank" rel="noopener">Add to the board</a></div></section>
-<div class="stats"><div><span>On the board</span><b id="nAll">0</b></div><div><span>Accepted</span><b id="nOk">0</b></div><div><span>Not accepted</span><b id="nNo">0</b></div></div>
+<div class="stats"><div><span>On the board</span><b id="nAll">0</b></div><div><span>Accepted, trusted repo</span><b id="nOk">0</b></div><div><span>Merged, unknown repo</span><b id="nMid">0</b></div><div><span>Not accepted</span><b id="nNo">0</b></div></div>
 <h2 id="board">The board</h2>
-<p>Stamp a link, then press "Add to the board". You need a free GitHub account, and you can add a coin address. It shows up in a few minutes.</p>
-<div class="board"><div class="col ok"><h3>MERGED: change was accepted</h3><div id="ok"></div></div><div class="col no"><h3>NOT MERGED: not accepted</h3><div id="no"></div></div></div>
+<p>Stamp a link, then press "Add to the board". You need a free GitHub account, and you can add a coin address. The request shows up in a few minutes. A coin appears only after the site owner approves it.</p>
+<div class="board"><div class="col ok"><h3>MERGED: trusted repo</h3><div id="ok"></div></div><div class="col mid"><h3>MERGED, UNKNOWN REPO</h3><div id="mid"></div></div><div class="col no"><h3>NOT MERGED: not accepted</h3><div id="no"></div></div></div>
 <h2>What this means</h2>
 <ul>
 <li>On most public repos, any GitHub account can open a pull request. It shows up under the project's name before anyone there agrees to it.</li>
 <li><b>Not merged</b> means the change is not part of the project through that request.</li>
 <li><b>Merged</b> means it was accepted into one of the repo's branches. It does not mean a coin is safe or official.</li>
+<li><b>Trusted repos</b> are those owned by: <span id="trust"></span>. Any other merge shows yellow.</li>
 <li>Coin addresses on the board are added by users. Anyone can open a repo and merge their own change, so check whose repo it is.</li>
 </ul>
 <footer>Reads GitHub's public API from your browser. No wallet, no sign-in. Not affiliated with GitHub or any project you check. Results are true only at the time shown.</footer>
@@ -63,8 +65,11 @@ function parse(s){
   const m=s.trim().match(/^(?:https?:\/\/)?(?:www\.)?(?:github\.com\/)?([\w-]+)\/([\w.-]+)\/pull\/(\d+)/i);
   return m&&{o:m[1],r:m[2],n:m[3]};
 }
+const TRUSTED=['pump-fun','solana-foundation','solana-program','solana-labs','anza-xyz','trustwallet','jup-ag','zcash'];
+const trusted=repo=>TRUSTED.includes(repo.split('/')[0].toLowerCase());
+function stamp(repo,merged){return !merged?['NOT MERGED','var(--red)']:trusted(repo)?['MERGED','var(--green)']:['MERGED, UNKNOWN REPO','#ffd166'];}
 function verdict(p){
-  if(p.merged)return{word:'MERGED',col:'#54e3a0',line:'Accepted into branch "'+p.base.ref+'".'};
+  if(p.merged)return trusted(p.base.repo.full_name)?{word:'MERGED',col:'#54e3a0',line:'Accepted into branch "'+p.base.ref+'".'}:{word:'MERGED, UNKNOWN REPO',col:'#ffd166',line:'Accepted, but this repo is not on the trusted list.'};
   if(p.state==='open')return{word:'NOT MERGED',col:'#ff6b7d',line:'Still open. Nobody has accepted it.'};
   return{word:'NOT MERGED',col:'#ff6b7d',line:'Closed without being accepted.'};
 }
@@ -131,7 +136,7 @@ function coin(c){
 function row(repo,n,title,merged,state){
   const d=el('div','','item'),a=el('a',repo+' #'+n);
   a.href='https://github.com/'+repo+'/pull/'+Number(n);a.target='_blank';a.rel='noopener';
-  const b=el('b',merged?'MERGED ':'NOT MERGED ');b.style.color=merged?'var(--green)':'var(--red)';
+  const [word,col]=stamp(repo,merged),b=el('b',word+' ');b.style.color=col;
   d.append(b,a,el('small',title),el('small',merged?'Accepted.':state==='open'?'Still open.':'Closed without being accepted.'));
   const hit=LIST.find(x=>x.repo.toLowerCase()===repo.toLowerCase()&&x.number===n);
   for(const c of (hit&&hit.coins)||[])d.append(coin(c));
@@ -149,11 +154,15 @@ async function coinSearch(ca){
   $('res').replaceChildren(box);
   const seen=new Set();
   for(const x of LIST)if((x.coins||[]).some(c=>c.ca===ca)){seen.add((x.repo+'/'+x.number).toLowerCase());box.append(row(x.repo,x.number,x.title,x.merged,x.line==='Still open.'?'open':'closed'));}
-  const j=await gh('/search/issues?per_page=10&q='+encodeURIComponent('"'+ca+'" type:pr'));
+  const j=await gh('/search/issues?per_page=50&q='+encodeURIComponent('"'+ca+'" type:pr'));
+  const other=[];
   for(const p of j.items){
     const repo=p.repository_url.split('/repos/')[1];
-    if(!seen.has((repo+'/'+p.number).toLowerCase()))box.append(row(repo,p.number,p.title,!!(p.pull_request&&p.pull_request.merged_at),p.state));
+    if(seen.has((repo+'/'+p.number).toLowerCase()))continue;
+    const d=row(repo,p.number,p.title,!!(p.pull_request&&p.pull_request.merged_at),p.state);
+    if(trusted(repo))box.append(d);else other.push(d);
   }
+  if(other.length){const more=el('details');more.append(el('summary','Show other mentions ('+other.length+'), from repos not on the trusted list'),...other);box.append(more);}
   if(box.children.length===3)box.append(el('div','No pull request found that names this address, and nobody has linked one here. If the coin points to a GitHub link, paste that link.','item'));
 }
 async function repoSearch(o,r){
@@ -183,9 +192,9 @@ async function board(){
   for(const src of ['https://raw.githubusercontent.com/'+REPO+'/main/board.json','board.json']){
     try{const r=await fetch(src,{cache:'no-store'});if(r.ok){data=await r.json();break;}}catch(e){}
   }
-  const list=LIST=(data&&data.items)||[],ok=list.filter(x=>x.merged),no=list.filter(x=>!x.merged);
-  $('nAll').textContent=list.length;$('nOk').textContent=ok.length;$('nNo').textContent=no.length;
-  for(const [id,l] of [['ok',ok],['no',no]])$(id).replaceChildren(...(l.length?l.map(item):[el('div',data?'Nothing here yet.':'Could not load the board.','item')]));
+  const list=LIST=(data&&data.items)||[],ok=list.filter(x=>x.merged&&trusted(x.repo)),mid=list.filter(x=>x.merged&&!trusted(x.repo)),no=list.filter(x=>!x.merged);
+  $('nAll').textContent=list.length;$('nOk').textContent=ok.length;$('nNo').textContent=no.length;$('nMid').textContent=mid.length;$('trust').textContent=TRUSTED.join(', ');
+  for(const [id,l] of [['ok',ok],['mid',mid],['no',no]])$(id).replaceChildren(...(l.length?l.map(item):[el('div',data?'Nothing here yet.':'Could not load the board.','item')]));
 }
 $('f').onsubmit=e=>{e.preventDefault();go($('u').value);};
 const pre=new URLSearchParams(location.search).get('pr');
