@@ -4,55 +4,74 @@
 <title>NOT MERGED - check the "official docs"</title>
 <meta name="description" content="Paste a GitHub pull request link and see if it was ever accepted.">
 <style>
-:root{--paper:#f1ead8;--ink:#17140f;--red:#c3231b;--green:#1f6b33}
+:root{--bg:#060a1e;--panel:#0d1234;--line:#222a5c;--text:#eef0ff;--dim:#9aa3d4;--green:#54e3a0;--red:#ff6b7d;--accent:#8f9bff}
 *{box-sizing:border-box;margin:0}
-body{background:var(--paper);color:var(--ink);font:17px/1.5 "Courier New",ui-monospace,monospace;padding:28px 18px 60px}
-main{max-width:620px;margin:0 auto}
-h1{font:900 clamp(52px,15vw,104px)/.9 Impact,"Arial Narrow",sans-serif;color:var(--red);transform:rotate(-3deg);border:7px solid var(--red);padding:12px 16px;display:inline-block;text-transform:uppercase}
-p{margin-top:16px}
-form{display:flex;flex-wrap:wrap;gap:8px;margin-top:22px}
-input{flex:1 1 260px;font:inherit;padding:12px;border:3px solid var(--ink);background:#fffdf6;border-radius:0}
-button,a.btn{font:700 17px "Courier New",monospace;padding:12px 18px;border:3px solid var(--ink);background:var(--ink);color:var(--paper);cursor:pointer;text-decoration:none;display:inline-block}
-button.alt,a.btn.alt{background:transparent;color:var(--ink)}
-#out{margin-top:26px}
-canvas{width:100%;height:auto;border:3px solid var(--ink);display:block}
-.row{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
-h2{margin-top:36px;font-size:19px;border-bottom:3px solid var(--ink)}
-ul{padding-left:20px;margin-top:10px}
-footer{margin-top:36px;font-size:14px;opacity:.75}
-</style></head><body><main>
-<h1>Not merged</h1>
+[hidden]{display:none!important}
+body{background:radial-gradient(1200px 600px at 50% -60px,#2a37a0 0,#141b55 40%,var(--bg) 100%) no-repeat,var(--bg);color:var(--text);font:16px/1.55 system-ui,-apple-system,"Segoe UI",sans-serif;padding:0 18px 60px;min-height:100vh}
+header,main{max-width:940px;margin:0 auto}
+header{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:14px 0;font-weight:700}
+.logo{display:flex;align-items:center;gap:8px}.logo i{width:14px;height:14px;border:3px solid var(--red);border-radius:3px;transform:rotate(-12deg)}
+h1{font-size:clamp(38px,8vw,68px);line-height:1.02;letter-spacing:-.03em;margin-top:56px}
+h1 em{font-style:normal;color:var(--red);display:inline-block;border:4px solid var(--red);border-radius:10px;padding:0 12px;transform:rotate(-3deg)}
+p{margin-top:14px;color:var(--dim)}
+form{display:flex;flex-wrap:wrap;gap:10px;margin-top:26px}
+input{flex:1 1 260px;font:inherit;color:var(--text);padding:15px 16px;border:1px solid var(--line);background:var(--panel);border-radius:14px}
+button,a.btn{font:600 15px system-ui,sans-serif;padding:14px 20px;border:1px solid transparent;border-radius:14px;background:#fff;color:#080c24;cursor:pointer;text-decoration:none;display:inline-block}
+button.alt,a.btn.alt{background:#20264d;color:var(--text)}
+header a.btn{padding:9px 14px}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:26px;background:var(--panel);border-radius:18px;padding:16px}
+.stats span{display:block;color:var(--dim);font-size:13px}.stats b{font-size:24px}
+#out{margin-top:22px}
+canvas{width:100%;height:auto;border-radius:18px;border:1px solid var(--line);display:block}
+.row{display:flex;flex-wrap:wrap;gap:10px;margin-top:12px}
+.board{display:grid;grid-template-columns:repeat(auto-fit,minmax(290px,1fr));gap:14px;margin-top:14px}
+.col{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:16px;min-width:0}
+h2{font-size:19px;margin-top:40px}h3{font-size:15px}
+.col.ok h3{color:var(--green)}.col.no h3{color:var(--red)}
+.item{border-top:1px solid var(--line);padding:12px 0 2px;margin-top:10px;overflow-wrap:anywhere}
+.item a{color:var(--accent)}.item small{display:block;color:var(--dim)}
+.ca{font:12px ui-monospace,monospace}
+footer{margin-top:40px;font-size:13px;color:var(--dim)}
+</style></head><body><header><span class="logo"><i></i>NOT MERGED</span><a class="btn alt" href="#board">Open board</a></header>
+<main>
+<h1>Check the "docs"<br>before you <em>ape.</em></h1>
 <p>Someone posted a screenshot of "official docs"? Paste the GitHub pull request link and see if the project ever accepted it.</p>
 <form id="f"><input id="u" aria-label="GitHub pull request link" placeholder="https://github.com/owner/repo/pull/123" autocomplete="off"><button>Stamp it</button></form>
 <p id="msg" role="status"></p>
 <section id="out" hidden><canvas id="c" width="1200" height="675"></canvas>
 <p id="why"></p>
-<div class="row"><button id="save">Save image</button><a class="btn alt" id="x" target="_blank" rel="noopener">Post on X</a><a class="btn alt" id="src" target="_blank" rel="noopener">See it on GitHub</a></div></section>
+<div class="row"><button id="save">Save image</button><a class="btn alt" id="x" target="_blank" rel="noopener">Post on X</a><a class="btn alt" id="src" target="_blank" rel="noopener">See it on GitHub</a><a class="btn alt" id="add" target="_blank" rel="noopener">Add to the board</a></div></section>
+<div class="stats"><div><span>On the board</span><b id="nAll">0</b></div><div><span>Accepted</span><b id="nOk">0</b></div><div><span>Not accepted</span><b id="nNo">0</b></div></div>
+<h2 id="board">The board</h2>
+<p>Stamp a link, then press "Add to the board". You need a free GitHub account, and you can add a coin address. It shows up in a few minutes.</p>
+<div class="board"><div class="col ok"><h3>MERGED: change was accepted</h3><div id="ok"></div></div><div class="col no"><h3>NOT MERGED: not accepted</h3><div id="no"></div></div></div>
 <h2>What this means</h2>
 <ul>
 <li>On most public repos, any GitHub account can open a pull request. It shows up under the project's name before anyone there agrees to it.</li>
 <li><b>Not merged</b> means the change is not part of the project through that request.</li>
 <li><b>Merged</b> means it was accepted into one of the repo's branches. It does not mean a coin is safe or official.</li>
+<li>Coin addresses on the board are added by users. Anyone can open a repo and merge their own change, so check whose repo it is.</li>
 </ul>
 <footer>Reads GitHub's public API from your browser. No wallet, no sign-in. Not affiliated with GitHub or any project you check. Results are true only at the time shown.</footer>
 </main>
 <script>
 const $=id=>document.getElementById(id);
+const REPO='defibones-wolfpack/notmerged';
 function parse(s){
   const m=s.trim().match(/^(?:https?:\/\/)?(?:www\.)?(?:github\.com\/)?([\w-]+)\/([\w.-]+)\/pull\/(\d+)/i);
   return m&&{o:m[1],r:m[2],n:m[3]};
 }
 function verdict(p){
-  if(p.merged)return{word:'MERGED',col:'#1f6b33',line:'Accepted into branch "'+p.base.ref+'".'};
-  if(p.state==='open')return{word:'NOT MERGED',col:'#c3231b',line:'Still open. Nobody has accepted it.'};
-  return{word:'NOT MERGED',col:'#c3231b',line:'Closed without being accepted.'};
+  if(p.merged)return{word:'MERGED',col:'#54e3a0',line:'Accepted into branch "'+p.base.ref+'".'};
+  if(p.state==='open')return{word:'NOT MERGED',col:'#ff6b7d',line:'Still open. Nobody has accepted it.'};
+  return{word:'NOT MERGED',col:'#ff6b7d',line:'Closed without being accepted.'};
 }
 const who=a=>({OWNER:'the repo owner',MEMBER:'a member of the organization',COLLABORATOR:'a collaborator on the repo',CONTRIBUTOR:'someone with an earlier accepted change'}[a]||'an account GitHub does not mark as part of the project');
 function fit(g,t,max){if(g.measureText(t).width<=max)return t;while(t&&g.measureText(t+'...').width>max)t=t.slice(0,-1);return t+'...';}
 function draw(p,q,v,when){
   const g=$('c').getContext('2d');
-  g.fillStyle='#f1ead8';g.fillRect(0,0,1200,675);
-  g.fillStyle='#17140f';g.textAlign='left';
+  g.fillStyle='#0d1234';g.fillRect(0,0,1200,675);
+  g.fillStyle='#eef0ff';g.textAlign='left';
   g.font='700 38px "Courier New",monospace';g.fillText(fit(g,q.o+'/'+q.r+'  #'+q.n,1100),50,80);
   g.font='30px "Courier New",monospace';g.fillText(fit(g,p.title,1100),50,135);
   g.fillText(fit(g,'opened by '+p.user.login,1100),50,180);
@@ -61,7 +80,7 @@ function draw(p,q,v,when){
   const w=Math.min(g.measureText(v.word).width+90,1100);
   g.strokeStyle=g.fillStyle=v.col;g.lineWidth=16;g.strokeRect(-w/2,-115,w,230);g.fillText(v.word,0,8,1000);
   g.restore();
-  g.fillStyle='#17140f';g.textAlign='left';g.font='30px "Courier New",monospace';
+  g.fillStyle='#eef0ff';g.textAlign='left';g.font='30px "Courier New",monospace';
   g.fillText(fit(g,v.line,1100),50,598);
   g.font='22px "Courier New",monospace';g.fillText('Checked '+when+' UTC',50,635);
 }
@@ -81,9 +100,29 @@ async function check(s){
     $('src').href='https://github.com/'+path;
     $('x').href='https://twitter.com/intent/tweet?text='+encodeURIComponent(v.word+': '+q.o+'/'+q.r+' pull request #'+q.n+'. Check for yourself:')+'&url='+encodeURIComponent(share);
     $('save').onclick=()=>{const a=document.createElement('a');a.download='not-merged-'+q.n+'.png';a.href=$('c').toDataURL('image/png');a.click();};
+    $('add').href='https://github.com/'+REPO+'/issues/new?title='+encodeURIComponent('check: '+path)+'&body='+encodeURIComponent('CA: \n\n(Put the coin address after CA: if there is one. Then press Create.)');
     $('out').hidden=false;$('msg').textContent='';
   }catch(e){$('msg').textContent=e instanceof TypeError?'Could not reach GitHub. Check your connection.':e.message;}
 }
+function el(tag,text,cls){const e=document.createElement(tag);if(text)e.textContent=text;if(cls)e.className=cls;return e;}
+function item(x){
+  const d=el('div','','item'),a=el('a',x.repo+' #'+x.number);
+  a.href='https://github.com/'+x.repo+'/pull/'+Number(x.number);a.target='_blank';a.rel='noopener';
+  d.append(a,el('small',x.title),el('small',x.line+' Opened by '+x.author+'.'));
+  if(x.ca)d.append(el('small','Coin (added by a user): '+x.ca,'ca'),el('small',x.ca_in_pr?'This address is written in the request.':'This address is NOT written in the request.'));
+  d.append(el('small','Checked '+x.checked+' UTC'));
+  return d;
+}
+async function board(){
+  let data=null;
+  for(const src of ['https://raw.githubusercontent.com/'+REPO+'/main/board.json','board.json']){
+    try{const r=await fetch(src,{cache:'no-store'});if(r.ok){data=await r.json();break;}}catch(e){}
+  }
+  const list=(data&&data.items)||[],ok=list.filter(x=>x.merged),no=list.filter(x=>!x.merged);
+  $('nAll').textContent=list.length;$('nOk').textContent=ok.length;$('nNo').textContent=no.length;
+  for(const [id,l] of [['ok',ok],['no',no]])$(id).replaceChildren(...(l.length?l.map(item):[el('div',data?'Nothing here yet.':'Could not load the board.','item')]));
+}
+board();
 $('f').onsubmit=e=>{e.preventDefault();check($('u').value);};
 const pre=new URLSearchParams(location.search).get('pr');
 if(pre){$('u').value='https://github.com/'+pre;check($('u').value);}
