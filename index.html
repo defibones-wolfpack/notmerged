@@ -47,7 +47,7 @@ footer{margin-top:40px;font-size:13px;color:var(--dim)}
 <div class="row"><button id="save">Save image</button><a class="btn alt" id="x" target="_blank" rel="noopener">Post on X</a><a class="btn alt" id="src" target="_blank" rel="noopener">See it on GitHub</a><a class="btn alt" id="add" target="_blank" rel="noopener">Add to the board</a></div></section>
 <div class="stats"><div><span>On the board</span><b id="nAll">0</b></div><div><span>Accepted, trusted repo</span><b id="nOk">0</b></div><div><span>Merged, unknown repo</span><b id="nMid">0</b></div><div><span>Not accepted</span><b id="nNo">0</b></div></div>
 <h2 id="board">The board</h2>
-<p>Stamp a link, then press "Add to the board". No account needed. The request shows up in a few minutes. A coin appears only after the site owner approves it.</p>
+<p>Stamped pull requests, and accepted ones from trusted repos found by a coin search, are added automatically. No account needed. The request shows up in a few minutes. A coin appears only after the site owner approves it.</p>
 <div class="board"><div class="col ok"><h3>MERGED: trusted repo</h3><div id="ok"></div></div><div class="col mid"><h3>MERGED, UNKNOWN REPO</h3><div id="mid"></div></div><div class="col no"><h3>NOT MERGED: not accepted</h3><div id="no"></div></div></div>
 <h2>What this means</h2>
 <ul>
@@ -127,6 +127,10 @@ document.addEventListener('click',async e=>{
     if(!r.ok)setTimeout(()=>{a.textContent=old;delete a.dataset.busy;},4000);
   }catch(x){a.textContent='Could not add here. Tap again to use GitHub.';a.addEventListener('click',ev=>ev.stopPropagation());delete a.dataset.busy;}
 });
+async function auto(repo,n,ca,btn){
+  try{const r=await fetch(ADD,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({pr:repo+'/pull/'+n,ca})});
+    const m=(await r.json()).message;if(r.ok&&btn){btn.textContent=m;btn.dataset.busy='1';}}catch(e){}
+}
 function el(tag,text,cls){const e=document.createElement(tag);if(text)e.textContent=text;if(cls)e.className=cls;return e;}
 function item(x){
   const d=el('div','','item'),a=el('a',x.repo+' #'+x.number);
@@ -174,12 +178,12 @@ async function coinSearch(ca){
   const seen=new Set();
   for(const x of LIST)if((x.coins||[]).some(c=>c.ca===ca)){seen.add((x.repo+'/'+x.number).toLowerCase());box.append(row(x.repo,x.number,x.title,x.merged,x.line==='Still open.'?'open':'closed'));}
   const j=await gh('/search/issues?per_page=50&q='+encodeURIComponent('"'+ca+'" type:pr'));
-  const other=[];
+  const other=[];let added=0;
   for(const p of j.items){
     const repo=p.repository_url.split('/repos/')[1];
     if(seen.has((repo+'/'+p.number).toLowerCase()))continue;
     const d=row(repo,p.number,p.title,!!(p.pull_request&&p.pull_request.merged_at),p.state);
-    if(trusted(repo))box.append(d);else other.push(d);
+    if(trusted(repo)){box.append(d);if(p.pull_request&&p.pull_request.merged_at&&added<3){added++;auto(repo,p.number,ca,d.querySelector('a.btn'));}}else other.push(d);
   }
   if(other.length){const more=el('details');more.append(el('summary','Show other mentions ('+other.length+'), from repos not on the trusted list'),...other);box.append(more);}
   if(box.children.length===3)box.append(el('div','No pull request found that names this address, and nobody has linked one here. If the coin points to a GitHub link, paste that link.','item'));
@@ -198,6 +202,7 @@ async function go(s){
   const rp=s.match(/^(?:https?:\/\/)?(?:www\.)?(?:github\.com\/)?([\w-]+)\/([\w.-]+?)(?:\.git)?\/?$/i);
   if(!ca&&parse(s)){
     await check(s);const q=parse(s);
+    if(!$('out').hidden)auto(q.o+'/'+q.r,q.n,'',$('add'));
     const hit=LIST.find(x=>x.repo.toLowerCase()===(q.o+'/'+q.r).toLowerCase()&&x.number===Number(q.n));
     if(hit&&(hit.coins||[]).length){const box=el('div','','col');box.append(el('h3','Coins linked to this request'),...hit.coins.map(coin));$('res').replaceChildren(box);}
     return;
