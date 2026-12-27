@@ -8,9 +8,13 @@
    "author": "brianwaltermyer",
    "merged": false,
    "line": "Still open.",
-   "ca": "",
-   "ca_in_pr": false,
-   "checked": "2026-12-27 02:20"
+   "coins": [
+    {
+     "ca": "HzZhV3BXCXCp5EGCdEL1nMgcd1PjP9gU6ZBkVTmUpump",
+     "in_pr": false
+    }
+   ],
+   "checked": "2026-12-27 02:25"
   }
  ]
 }
