@@ -25,6 +25,7 @@ header a.btn{padding:9px 14px}
 #out{margin-top:22px}
 #res .col{margin-top:22px}
 canvas{width:100%;height:auto;border-radius:18px;border:1px solid var(--line);display:block}
+.item .btn{padding:8px 14px;font-size:13px;color:var(--text)}
 .row{display:flex;flex-wrap:wrap;gap:10px;margin-top:12px}
 .board{display:grid;grid-template-columns:repeat(auto-fit,minmax(290px,1fr));gap:14px;margin-top:14px}
 .col{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:16px;min-width:0;overflow-wrap:anywhere}
@@ -140,6 +141,11 @@ function row(repo,n,title,merged,state){
   d.append(b,a,el('small',title),el('small',merged?'Accepted.':state==='open'?'Still open.':'Closed without being accepted.'));
   const hit=LIST.find(x=>x.repo.toLowerCase()===repo.toLowerCase()&&x.number===n);
   for(const c of (hit&&hit.coins)||[])d.append(coin(c));
+  if(!hit||(lastCA&&!(hit.coins||[]).some(c=>c.ca===lastCA))){
+    const add=el('a','Add to the board','btn alt');add.target='_blank';add.rel='noopener';
+    add.href='https://github.com/'+REPO+'/issues/new?title='+encodeURIComponent('check: '+repo+'/pull/'+n)+'&body='+encodeURIComponent('CA: '+lastCA+'\n\n(Press Create to add it.)');
+    const w=el('div','','row');w.append(add);d.append(w);
+  }
   return d;
 }
 async function gh(path){
@@ -166,6 +172,7 @@ async function coinSearch(ca){
   if(box.children.length===3)box.append(el('div','No pull request found that names this address, and nobody has linked one here. If the coin points to a GitHub link, paste that link.','item'));
 }
 async function repoSearch(o,r){
+  lastCA='';
   const l=await gh('/repos/'+o+'/'+r+'/pulls?state=all&per_page=20'),box=el('div','','col');
   box.append(el('h3',o+'/'+r+': latest '+l.length+' pull requests'));
   for(const p of l)box.append(row(p.base.repo.full_name,p.number,p.title,!!p.merged_at,p.state));
