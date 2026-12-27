@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>NOT MERGED - check the "official docs"</title>
+<meta name="description" content="Paste a GitHub pull request link and see if it was ever accepted.">
+<style>
+:root{--paper:#f1ead8;--ink:#17140f;--red:#c3231b;--green:#1f6b33}
+*{box-sizing:border-box;margin:0}
+body{background:var(--paper);color:var(--ink);font:17px/1.5 "Courier New",ui-monospace,monospace;padding:28px 18px 60px}
+main{max-width:620px;margin:0 auto}
+h1{font:900 clamp(52px,15vw,104px)/.9 Impact,"Arial Narrow",sans-serif;color:var(--red);transform:rotate(-3deg);border:7px solid var(--red);padding:12px 16px;display:inline-block;text-transform:uppercase}
+p{margin-top:16px}
+form{display:flex;flex-wrap:wrap;gap:8px;margin-top:22px}
+input{flex:1 1 260px;font:inherit;padding:12px;border:3px solid var(--ink);background:#fffdf6;border-radius:0}
+button,a.btn{font:700 17px "Courier New",monospace;padding:12px 18px;border:3px solid var(--ink);background:var(--ink);color:var(--paper);cursor:pointer;text-decoration:none;display:inline-block}
+button.alt,a.btn.alt{background:transparent;color:var(--ink)}
+#out{margin-top:26px}
+canvas{width:100%;height:auto;border:3px solid var(--ink);display:block}
+.row{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+h2{margin-top:36px;font-size:19px;border-bottom:3px solid var(--ink)}
+ul{padding-left:20px;margin-top:10px}
+footer{margin-top:36px;font-size:14px;opacity:.75}
+</style></head><body><main>
+<h1>Not merged</h1>
+<p>Someone posted a screenshot of "official docs"? Paste the GitHub pull request link and see if the project ever accepted it.</p>
+<form id="f"><input id="u" aria-label="GitHub pull request link" placeholder="https://github.com/owner/repo/pull/123" autocomplete="off"><button>Stamp it</button></form>
+<p id="msg" role="status"></p>
+<section id="out" hidden><canvas id="c" width="1200" height="675"></canvas>
+<p id="why"></p>
+<div class="row"><button id="save">Save image</button><a class="btn alt" id="x" target="_blank" rel="noopener">Post on X</a><a class="btn alt" id="src" target="_blank" rel="noopener">See it on GitHub</a></div></section>
+<h2>What this means</h2>
+<ul>
+<li>On most public repos, any GitHub account can open a pull request. It shows up under the project's name before anyone there agrees to it.</li>
+<li><b>Not merged</b> means the change is not part of the project through that request.</li>
+<li><b>Merged</b> means it was accepted into one of the repo's branches. It does not mean a coin is safe or official.</li>
+</ul>
+<footer>Reads GitHub's public API from your browser. No wallet, no sign-in. Not affiliated with GitHub or any project you check. Results are true only at the time shown.</footer>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+function parse(s){
+  const m=s.trim().match(/^(?:https?:\/\/)?(?:www\.)?(?:github\.com\/)?([\w-]+)\/([\w.-]+)\/pull\/(\d+)/i);
+  return m&&{o:m[1],r:m[2],n:m[3]};
+}
+function verdict(p){
+  if(p.merged)return{word:'MERGED',col:'#1f6b33',line:'Accepted into branch "'+p.base.ref+'".'};
+  if(p.state==='open')return{word:'NOT MERGED',col:'#c3231b',line:'Still open. Nobody has accepted it.'};
+  return{word:'NOT MERGED',col:'#c3231b',line:'Closed without being accepted.'};
+}
+const who=a=>({OWNER:'the repo owner',MEMBER:'a member of the organization',COLLABORATOR:'a collaborator on the repo',CONTRIBUTOR:'someone with an earlier accepted change'}[a]||'an account GitHub does not mark as part of the project');
+function fit(g,t,max){if(g.measureText(t).width<=max)return t;while(t&&g.measureText(t+'...').width>max)t=t.slice(0,-1);return t+'...';}
+function draw(p,q,v,when){
+  const g=$('c').getContext('2d');
+  g.fillStyle='#f1ead8';g.fillRect(0,0,1200,675);
+  g.fillStyle='#17140f';g.textAlign='left';
+  g.font='700 38px "Courier New",monospace';g.fillText(fit(g,q.o+'/'+q.r+'  #'+q.n,1100),50,80);
+  g.font='30px "Courier New",monospace';g.fillText(fit(g,p.title,1100),50,135);
+  g.fillText(fit(g,'opened by '+p.user.login,1100),50,180);
+  g.save();g.translate(600,372);g.rotate(-.09);
+  g.textAlign='center';g.textBaseline='middle';g.font='900 160px Impact,"Arial Narrow",sans-serif';
+  const w=Math.min(g.measureText(v.word).width+90,1100);
+  g.strokeStyle=g.fillStyle=v.col;g.lineWidth=16;g.strokeRect(-w/2,-115,w,230);g.fillText(v.word,0,8,1000);
+  g.restore();
+  g.fillStyle='#17140f';g.textAlign='left';g.font='30px "Courier New",monospace';
+  g.fillText(fit(g,v.line,1100),50,598);
+  g.font='22px "Courier New",monospace';g.fillText('Checked '+when+' UTC',50,635);
+}
+async function check(s){
+  const q=parse(s);$('out').hidden=true;
+  if(!q){$('msg').textContent='Paste a pull request link. It has /pull/ and a number in it.';return;}
+  $('msg').textContent='Checking...';
+  try{
+    const res=await fetch('https://api.github.com/repos/'+q.o+'/'+q.r+'/pulls/'+q.n,{headers:{Accept:'application/vnd.github+json'}});
+    if(res.status===404)throw new Error('GitHub has no public pull request at that link.');
+    if(res.status===403||res.status===429)throw new Error('GitHub limits how many checks one connection gets per hour. Try again later.');
+    if(!res.ok)throw new Error('GitHub did not answer. Try again.');
+    const p=await res.json(),v=verdict(p),when=new Date().toISOString().slice(0,16).replace('T',' ');
+    draw(p,q,v,when);
+    $('why').textContent=v.line+' Opened '+p.created_at.slice(0,10)+' by '+p.user.login+', '+who(p.author_association)+'.';
+    const path=q.o+'/'+q.r+'/pull/'+q.n,share=location.href.split(/[?#]/)[0]+'?pr='+path;
+    $('src').href='https://github.com/'+path;
+    $('x').href='https://twitter.com/intent/tweet?text='+encodeURIComponent(v.word+': '+q.o+'/'+q.r+' pull request #'+q.n+'. Check for yourself:')+'&url='+encodeURIComponent(share);
+    $('save').onclick=()=>{const a=document.createElement('a');a.download='not-merged-'+q.n+'.png';a.href=$('c').toDataURL('image/png');a.click();};
+    $('out').hidden=false;$('msg').textContent='';
+  }catch(e){$('msg').textContent=e instanceof TypeError?'Could not reach GitHub. Check your connection.':e.message;}
+}
+$('f').onsubmit=e=>{e.preventDefault();check($('u').value);};
+const pre=new URLSearchParams(location.search).get('pr');
+if(pre){$('u').value='https://github.com/'+pre;check($('u').value);}
+</script></body></html>
