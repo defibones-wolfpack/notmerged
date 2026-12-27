@@ -1,6 +1,39 @@
 {
  "items": [
   {
+   "key": "trustwallet/assets/27379",
+   "repo": "trustwallet/assets",
+   "number": 27379,
+   "title": "Add Solana tokens",
+   "author": "cryptomanz1",
+   "merged": true,
+   "line": "Accepted into branch \"master\".",
+   "coins": [],
+   "checked": "2026-12-27 03:11"
+  },
+  {
+   "key": "solana-foundation/explorer/1177",
+   "repo": "solana-foundation/explorer",
+   "number": 1177,
+   "title": "fix(transaction-history): recover history on limited-retention RPC indexes",
+   "author": "askov",
+   "merged": true,
+   "line": "Accepted into branch \"master\".",
+   "coins": [],
+   "checked": "2026-12-27 03:11"
+  },
+  {
+   "key": "solana-foundation/explorer/1266",
+   "repo": "solana-foundation/explorer",
+   "number": 1266,
+   "title": "fix(compressed-nft): guard the asset card on the asset owner",
+   "author": "askov",
+   "merged": true,
+   "line": "Accepted into branch \"master\".",
+   "coins": [],
+   "checked": "2026-12-27 03:11"
+  },
+  {
    "key": "trustwallet/assets/30236",
    "repo": "trustwallet/assets",
    "number": 30236,
