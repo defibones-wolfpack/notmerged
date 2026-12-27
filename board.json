@@ -1,6 +1,17 @@
 {
  "items": [
   {
+   "key": "trustwallet/assets/30236",
+   "repo": "trustwallet/assets",
+   "number": 30236,
+   "title": "Add tokens",
+   "author": "Cryptocool1",
+   "merged": true,
+   "line": "Accepted into branch \"master\".",
+   "coins": [],
+   "checked": "2026-12-27 03:00"
+  },
+  {
    "key": "trustwallet/assets/30093",
    "repo": "trustwallet/assets",
    "number": 30093,
