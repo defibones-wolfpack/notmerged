@@ -1,0 +1,28 @@
+name: board
+on:
+  issues:
+    types: [opened, edited, closed, reopened, deleted]
+  schedule:
+    - cron: "17,47 * * * *"
+  workflow_dispatch:
+permissions:
+  contents: write
+  issues: read
+  pull-requests: read
+concurrency:
+  group: board
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - run: python3 board.py
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+      - run: |
+          git add board.json
+          git diff --cached --quiet && exit 0
+          git -c user.name="board bot" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -m "Update board"
+          git push
